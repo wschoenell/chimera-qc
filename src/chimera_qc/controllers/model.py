@@ -4,25 +4,18 @@
 
 import os
 
-from chimera.core.constants import SYSTEM_CONFIG_DIRECTORY
 from sqlalchemy import (
     Column,
     DateTime,
     Float,
     ForeignKey,
     Integer,
-    MetaData,
     String,
     create_engine,
 )
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DB_FILE = os.path.join(SYSTEM_CONFIG_DIRECTORY, "image_statistics.db")
-engine = create_engine(f"sqlite:///{DB_FILE}", echo=False)
-metadata = MetaData()
-
-Session = sessionmaker(bind=engine)
-Base = declarative_base(metadata=metadata)
+Base = declarative_base()
 
 
 class ImageStatistics(Base):
@@ -45,10 +38,10 @@ class ImageCatalog(Base):
     id = Column(Integer, primary_key=True)
     image_statistics_id = Column(Integer, ForeignKey("image_statistics.id"), default=-1)
     NUMBER = Column(Integer, default=None)
-    X_IMAGE = Column(Integer, default=None)
-    Y_IMAGE = Column(Integer, default=None)
-    XWIN_IMAGE = Column(Integer, default=None)
-    YWIN_IMAGE = Column(Integer, default=None)
+    X_IMAGE = Column(Float, default=None)
+    Y_IMAGE = Column(Float, default=None)
+    XWIN_IMAGE = Column(Float, default=None)
+    YWIN_IMAGE = Column(Float, default=None)
     ALPHA_J2000 = Column(Float, default=None)
     DELTA_J2000 = Column(Float, default=None)
     MAG_AUTO = Column(Float, default=None)
@@ -56,7 +49,16 @@ class ImageCatalog(Base):
     BACKGROUND = Column(Float, default=None)
     FWHM_IMAGE = Column(Float, default=None)
     FLAGS = Column(Integer, default=None)
-    CLASS_STAR = Column(Integer, default=None)
+    CLASS_STAR = Column(Float, default=None)
 
 
-metadata.create_all(engine)
+def open_database(path):
+    """Create the tables in the sqlite file at path if needed.
+
+    Returns the engine and a session factory bound to it.
+    """
+    path = os.path.expanduser(path)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    engine = create_engine(f"sqlite:///{path}", echo=False)
+    Base.metadata.create_all(engine)
+    return engine, sessionmaker(bind=engine)

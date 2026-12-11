@@ -6,11 +6,7 @@ This is a plugin for the [Chimera observatory control system](https://github.com
 
 ## Installation
 
-```bash
-pip install -U chimera_qc
-```
-
-Or install from source:
+The plugin is not on PyPI; install it from source:
 
 ```bash
 pip install -U git+https://github.com/astroufsc/chimera-qc.git
@@ -28,13 +24,20 @@ controllers:
     - name: qc
       type: QualityControl
       camera: /Camera/0
+      database: ~/.chimera/image_statistics.db  # default
       sex_params: ~/.chimera/sextractor.json  # optional
       max_stars_catalog: 100
 ```
 
-Runs SExtractor on every OBJECT image after readout and stores FWHM and
-background statistics (plus a catalog of the brightest stars) in
-`~/.chimera/image_statistics.db`. Requires the `sextractor` binary.
+Runs SExtractor on every OBJECT frame taken with the shutter open and stores
+its mean FWHM and background (from unflagged point sources), plus a catalog of
+the brightest stars, in the `database` sqlite file. The filter is read from the
+frame's `FILTER` card, which core writes from the filter wheel; frames without
+one are filed under `CLEAR`. A frame saved on another machine is downloaded
+from the image server; one that is neither local nor served is skipped with a
+warning. `image_statistics(minutes)` returns, per filter observed in that
+window, the `date_obs` (ISO 8601, UTC), `fwhm` (pixels) and `background` of
+each frame. Requires SExtractor (`sex`, `sextractor` or `source-extractor`).
 
 
 ## Development
@@ -58,6 +61,8 @@ uv run pre-commit install --install-hooks
 ```bash
 uv run pytest
 ```
+
+Tests that run SExtractor are skipped when no SExtractor binary is found.
 
 ### Code Quality
 
